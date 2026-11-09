@@ -25,6 +25,7 @@ Flow: an agent `POST`s a request (title, markdown context, options, optional fre
   - `install.py` — interactive: prompts for server URL, agent key, skills (`loopback` / `loopback-notify`, default both), agents (Claude / Codex), scope (global / current dir); writes the config and copies each chosen skill.
   - `skill/loopback/SKILL.md` — the `ask` skill (question, wait for an answer); `skill/loopback-notify/SKILL.md` — the one-way `notify` skill. `{{SKILL_DIR}}` is replaced with the install path. Installed to `~/.claude/skills/<skill>` and `~/.codex/skills/<skill>` (or `./.claude|.codex/skills/<skill>` for project scope).
   - `skill/loopback.py` — the single script both skills run (`ask` / `notify` / `wait` / `status` / `cancel`); copied into every installed skill dir. No args → help on stderr, exit 1.
+  - `presence/` — optional systemd user unit + `loopback-presence.py` (`install` / `uninstall` / `status` / `run`): polls Gala's `org.gnome.Mutter.IdleMonitor` + `org.gnome.ScreenSaver` via `gdbus` and renames global skills' `SKILL.md` ⇄ `SKILL.md.disabled` (disabled while the user is active, enabled when idle/locked/stopped).
   - Config: `~/.config/loopback/config.json` or `LOOPBACK_URL` + `LOOPBACK_AGENT_KEY` (`{"url","agentKey"}`).
 
 # Conventions

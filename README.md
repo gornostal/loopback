@@ -135,6 +135,14 @@ There are two skills, installed by default together:
 | `loopback` | Ask you a question and wait for (or poll for) the answer. |
 | `loopback-notify` | Tell you something that needs no reply: a task finished, a deploy failed, "ping me when…". |
 
+**Only when you're away (Linux, GNOME/Pantheon).** `LoopbackCLI/presence/loopback-presence.py install`
+adds a systemd user unit that hides the globally installed skills while you're at the laptop (input in
+the last 5 min and screen unlocked) and brings them back when you're idle, locked or logged out, so
+agents ask in the terminal when you're there and on your phone when you're not. It renames
+`SKILL.md` ⇄ `SKILL.md.disabled`, leaves `loopback.py` in place so a pending `wait <id>` still works, and
+does nothing if there are no global installs. `status` shows the current state; `uninstall` removes it
+and re-enables the skills.
+
 Each skill tells the agent when to reach for you and how to call the bundled script, which is the same
 plain Python 3 file with no dependencies in both (run it without arguments for help):
 

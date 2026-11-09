@@ -1,0 +1,17 @@
+[Unit]
+Description=Loopback presence: hide the Loopback skills while you're at the desktop
+Documentation=file://%h/.local/share/loopback/loopback-presence.py
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u %h/.local/share/loopback/loopback-presence.py run
+# Seconds without keyboard/mouse input before you count as away (a locked screen counts at once).
+Environment=LOOPBACK_IDLE_SECONDS=300
+Environment=LOOPBACK_POLL_SECONDS=10
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target
