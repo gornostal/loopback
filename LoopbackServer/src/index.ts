@@ -353,6 +353,7 @@ const server = Bun.serve({
           "  GET    /api/app/requests/:id                 fetch one",
           "  POST   /api/app/requests/:id/answer          { selected: string[], text?: string }",
           "  POST   /api/app/requests/:id/read            mark a notification read",
+          "  POST   /api/app/requests/read                mark all notifications read",
           "  GET    /api/app/events                       SSE stream of request changes (desktop app)",
           "  GET    /api/app/devices                      list registered devices",
           "  POST   /api/app/devices                      { token, platform, name? } register push token",
@@ -419,6 +420,14 @@ const server = Bun.serve({
         }
         const limit = Math.min(Number(url.searchParams.get("limit") ?? 100) || 100, 500);
         return json({ requests: store.listRequests(status, limit) });
+      }),
+    },
+
+    "/api/app/requests/read": {
+      POST: app(() => {
+        const read = store.markAllRead();
+        for (const r of read) broadcast("read", r);
+        return json({ requests: read });
       }),
     },
 

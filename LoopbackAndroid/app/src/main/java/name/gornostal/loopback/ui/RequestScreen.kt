@@ -32,6 +32,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import name.gornostal.loopback.MainViewModel
@@ -57,8 +59,10 @@ fun RequestScreen(viewModel: MainViewModel, requestId: String) {
     RequestContent(
         request = viewModel.openRequest?.takeIf { it.id == requestId },
         loading = viewModel.openLoading,
+        error = viewModel.openError,
         submitting = viewModel.submitting,
         onBack = viewModel::showHome,
+        onRetry = viewModel::retryOpen,
         onSubmit = { id, selected, text -> viewModel.submitAnswer(id, selected, text) },
     )
 }
@@ -72,8 +76,10 @@ fun RequestScreen(viewModel: MainViewModel, requestId: String) {
 fun RequestContent(
     request: LoopbackRequest?,
     loading: Boolean,
+    error: String?,
     submitting: Boolean,
     onBack: () -> Unit,
+    onRetry: () -> Unit,
     onSubmit: suspend (id: String, selected: List<String>, text: String?) -> String?,
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -117,7 +123,19 @@ fun RequestContent(
                 CircularProgressIndicator()
             }
             else -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("Request not found", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    Modifier.padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Could not load this request", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        error ?: "Unknown error",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    TextButton(onClick = onRetry) { Text("Try again") }
+                }
             }
         }
     }

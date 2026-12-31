@@ -55,6 +55,8 @@ fun InboxScreen(viewModel: MainViewModel, showHistory: Boolean, modifier: Modifi
         error = viewModel.error,
         onClearError = viewModel::clearError,
         onRefresh = viewModel::refresh,
+        markingAllRead = viewModel.markingAllRead,
+        onMarkAllRead = viewModel::markAllRead,
         onOpenSettings = viewModel::showSettings,
         onOpenRequest = viewModel::openRequest,
         modifier = modifier,
@@ -75,6 +77,8 @@ fun InboxContent(
     error: String?,
     onClearError: () -> Unit,
     onRefresh: () -> Unit,
+    markingAllRead: Boolean,
+    onMarkAllRead: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenRequest: (id: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -107,6 +111,15 @@ fun InboxContent(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "header") { ScreenHeader(title, subtitle) }
+                if (!history && requests.any { it.isUnread }) {
+                    item(key = "mark-all-read") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                            TextButton(onClick = onMarkAllRead, enabled = !markingAllRead) {
+                                Text("Mark all notifications read")
+                            }
+                        }
+                    }
+                }
                 if (requests.isEmpty()) {
                     item(key = "empty") {
                         when {

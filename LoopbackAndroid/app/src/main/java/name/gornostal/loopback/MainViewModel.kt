@@ -6,8 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import name.gornostal.loopback.api.ApiException
 import name.gornostal.loopback.api.LoopbackApi
 import name.gornostal.loopback.api.LoopbackRequest
 import name.gornostal.loopback.push.DeviceRegistrar
@@ -45,10 +50,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var openLoading: Boolean by mutableStateOf(false)
         private set
+    /** Why [openRequest] could not be loaded, when there is nothing to show instead. */
+    var openError: String? by mutableStateOf(null)
+        private set
+    var markingAllRead: Boolean by mutableStateOf(false)
+        private set
     var submitting: Boolean by mutableStateOf(false)
         private set
 
     private var refreshJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -69,6 +80,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Back to the home shell on whatever tab was last selected. */
     fun showHome() {
+        // A load finishing after the user left would mark a notification read that they never saw.
+        loadJob?.cancel()
+        openLoading = false
+        openError = null
         screen = Screen.Home
         openRequest = null
     }
@@ -102,36 +117,106 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 pending = api.listRequests("inbox")
                 history = api.listRequests("all").filter { !it.needsAttention }
+                loading = false
+            } catch (e: CancellationException) {
+                throw e // superseded by a newer refresh, which owns the state now
             } catch (e: Exception) {
                 error = e.message ?: "Could not reach server"
-            } finally {
                 loading = false
             }
         }
     }
 
+    /** Tries again after [openError]. */
+    fun retryOpen() {
+        (screen as? Screen.Request)?.let { loadRequest(it.id) }
+    }
+
     private fun loadRequest(id: String) {
-        val api = api() ?: return
-        viewModelScope.launch {
-            openLoading = true
+        loadJob?.cancel()
+        openError = null
+        val api = api()
+        if (api == null) {
+            openLoading = false
+            openError = "Server not configured"
+            return
+        }
+        openLoading = true
+        loadJob = viewModelScope.launch {
             try {
-                val request = api.getRequest(id)
+                val request = fetchWithRetry(api, id)
                 openRequest = request
-                if (request.isUnread) markRead(api, id)
-            } catch (e: Exception) {
-                error = e.message ?: "Could not load request"
-            } finally {
                 openLoading = false
+                if (request.isUnread) launchMarkRead(api, id)
+            } catch (e: CancellationException) {
+                throw e // superseded by a newer load, which owns the state now
+            } catch (e: Exception) {
+                openLoading = false
+                val message = e.message ?: "Could not reach server"
+                // With a copy already on screen the failure only matters as a snackbar back in the inbox.
+                if (openRequest?.id != id) openError = message else error = message
             }
         }
     }
 
-    /** Opening a notification reads it: it leaves Pending and its system notification goes away. */
-    private suspend fun markRead(api: LoopbackApi, id: String) {
-        val read = api.markRead(id)
-        if (openRequest?.id == id) openRequest = read
-        Notifications.dismiss(getApplication(), id)
-        refresh()
+    /**
+     * A push can wake the phone before its network or VPN is back, so connection failures get a few tries,
+     * all within [LOAD_TIMEOUT_MS] so a network that silently drops packets doesn't mean an endless spinner.
+     */
+    private suspend fun fetchWithRetry(api: LoopbackApi, id: String): LoopbackRequest {
+        var lastFailure: IOException? = null
+        val request = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+            for (wait in RETRY_DELAYS_MS) {
+                try {
+                    return@withTimeoutOrNull api.getRequest(id)
+                } catch (e: ApiException) {
+                    throw e // the server did answer
+                } catch (e: IOException) {
+                    lastFailure = e
+                    delay(wait)
+                }
+            }
+            api.getRequest(id)
+        }
+        return request ?: throw lastFailure ?: IOException("The server did not respond in time")
+    }
+
+    /** Marks all notifications read; pending questions stay. */
+    fun markAllRead() {
+        val api = api() ?: return
+        if (markingAllRead) return
+        markingAllRead = true
+        viewModelScope.launch {
+            try {
+                api.markAllRead().forEach { Notifications.dismiss(getApplication(), it.id) }
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.message ?: "Could not mark notifications read"
+            } finally {
+                markingAllRead = false
+            }
+        }
+    }
+
+    /**
+     * Opening a notification reads it: it leaves Pending and its system notification goes away.
+     * Runs in its own job so that leaving the screen or opening another request doesn't abort it.
+     */
+    private fun launchMarkRead(api: LoopbackApi, id: String) {
+        viewModelScope.launch {
+            try {
+                val read = api.markRead(id)
+                if (openRequest?.id == id) openRequest = read
+                Notifications.dismiss(getApplication(), id)
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.message ?: "Could not mark notification read"
+            }
+        }
     }
 
     /** Submits the answer; returns an error message or null on success. */
@@ -140,7 +225,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         submitting = true
         return try {
             val updated = api.answer(id, selected, text?.takeIf { it.isNotBlank() })
-            openRequest = updated
+            if (openRequest?.id == id) openRequest = updated
             Notifications.dismiss(getApplication(), id)
             refresh()
             null
@@ -170,5 +255,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearError() {
         error = null
+    }
+
+    private companion object {
+        const val LOAD_TIMEOUT_MS = 15_000L
+        val RETRY_DELAYS_MS = listOf(1_000L, 2_000L)
     }
 }

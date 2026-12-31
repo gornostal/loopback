@@ -154,6 +154,8 @@ private fun PreviewInbox(
     error = null,
     onClearError = {},
     onRefresh = {},
+    markingAllRead = false,
+    onMarkAllRead = {},
     onOpenSettings = {},
     onOpenRequest = {},
     modifier = modifier,
@@ -211,8 +213,10 @@ private fun RequestSingleSelectPreview() = PreviewTheme {
     RequestContent(
         request = pendingSingle,
         loading = false,
+        error = null,
         submitting = false,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }
@@ -223,8 +227,10 @@ private fun RequestMultiSelectPreview() = PreviewTheme {
     RequestContent(
         request = pendingMulti,
         loading = false,
+        error = null,
         submitting = false,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }
@@ -235,8 +241,10 @@ private fun RequestFreeTextOnlyPreview() = PreviewTheme {
     RequestContent(
         request = pendingFreeTextOnly,
         loading = false,
+        error = null,
         submitting = false,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }
@@ -247,8 +255,10 @@ private fun RequestSubmittingPreview() = PreviewTheme {
     RequestContent(
         request = pendingSingle,
         loading = false,
+        error = null,
         submitting = true,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }
@@ -259,8 +269,10 @@ private fun RequestAnsweredPreview() = PreviewTheme {
     RequestContent(
         request = answered,
         loading = false,
+        error = null,
         submitting = false,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }
@@ -271,8 +283,10 @@ private fun RequestCancelledPreview() = PreviewTheme {
     RequestContent(
         request = cancelled,
         loading = false,
+        error = null,
         submitting = false,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }
@@ -283,8 +297,10 @@ private fun RequestNotificationPreview() = PreviewTheme {
     RequestContent(
         request = notification,
         loading = false,
+        error = null,
         submitting = false,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }
@@ -295,8 +311,10 @@ private fun RequestLoadingPreview() = PreviewTheme {
     RequestContent(
         request = null,
         loading = true,
+        error = null,
         submitting = false,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }
@@ -307,8 +325,10 @@ private fun RequestNotFoundPreview() = PreviewTheme {
     RequestContent(
         request = null,
         loading = false,
+        error = "Request not found",
         submitting = false,
         onBack = {},
+        onRetry = {},
         onSubmit = { _, _, _ -> null },
     )
 }

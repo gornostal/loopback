@@ -165,6 +165,16 @@ export class Store {
     return this.getRequest(id);
   }
 
+  /** Marks every unread notification read. Returns the ones that changed. */
+  markAllRead(): LoopbackRequest[] {
+    return this.db
+      .query<RequestRow, [string]>(
+        "UPDATE requests SET read_at = ? WHERE kind = 'notify' AND read_at IS NULL RETURNING *",
+      )
+      .all(new Date().toISOString())
+      .map(toRequest);
+  }
+
   /** Records an answer. Returns null if the request doesn't exist or is no longer pending. */
   answerRequest(id: string, answer: Omit<Answer, "answeredAt">): LoopbackRequest | null {
     const full: Answer = { ...answer, answeredAt: new Date().toISOString() };

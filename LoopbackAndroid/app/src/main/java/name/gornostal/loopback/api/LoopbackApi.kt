@@ -32,6 +32,10 @@ class LoopbackApi(private val baseUrl: String, private val apiKey: String) {
     suspend fun markRead(id: String): LoopbackRequest =
         json.decodeFromString(post("/api/app/requests/$id/read", "{}"))
 
+    /** Marks every unread notification read; returns the ones that changed. */
+    suspend fun markAllRead(): List<LoopbackRequest> =
+        json.decodeFromString<RequestList>(post("/api/app/requests/read", "{}")).requests
+
     suspend fun registerDevice(token: String, name: String) {
         post("/api/app/devices", json.encodeToString(RegisterDeviceBody(token = token, name = name)))
     }

@@ -69,6 +69,7 @@ Request ids are 128 random bits encoded in base58 (about 22 chars, e.g. `7Xq9KfJ
 | `GET` | `/api/app/requests/:id` | Fetch one. |
 | `POST` | `/api/app/requests/:id/answer` | `{ "selected": ["Deploy"], "text": "but watch the logs" }`. `selected` must be labels from the request's `options`; more than one only when `multiSelect` is true. Wakes any agent waiting on it. `400` on an unknown label or too many picks, `409` if no longer pending. |
 | `POST` | `/api/app/requests/:id/read` | Mark a notification read (sets `readAt`; idempotent). The app calls this when you open one. `409` for a non-notification. |
+| `POST` | `/api/app/requests/read` | Mark all unread notifications read; pending questions are untouched. Returns the ones that changed as `{ "requests": [...] }`. |
 | `GET` | `/api/app/events` | Server-sent events stream of every change (see below). The desktop app uses it instead of FCM. |
 | `POST` | `/api/app/devices` | `{ "token", "platform", "name" }`: register an FCM token. The app does this on its own. |
 | `GET` | `/api/app/devices` | List registered devices (tokens truncated). |
@@ -193,7 +194,7 @@ First launch opens Settings: enter the server URL and the **app** key (`LOOPBACK
 
 Screens:
 
-- **Inbox** — Pending / History tabs, pull to refresh, refreshes itself when a push arrives. Unread notifications sit in Pending alongside questions; opening one marks it read and moves it to History with a "Notification" badge.
+- **Inbox** — Pending / History tabs, pull to refresh, refreshes itself when a push arrives. Unread notifications sit in Pending alongside questions; opening one marks it read and moves it to History with a "Notification" badge, and **Mark all notifications read** does that for all of them at once.
 - **Request** — source, time, title, markdown context, options (radio or checkbox), "My answer" field, **Send answer**. Already-answered or cancelled requests open read-only; notifications show just the title and message.
 - **Settings** — server URL, app key, push status, re-register device.
 
